@@ -70,6 +70,30 @@ class TaskUpdate(BaseModel):
         return value
 
 
+class RegisterUser(BaseModel):
+    email: str
+    password: str
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def validate_email(cls, value: str):
+        if "@" not in value or "." not in value:
+            raise ValueError("enter a valid email")
+        return value
+
+    @field_validator("password", mode="after")
+    @classmethod
+    def validate_password(cls, value: str):
+        if len(value) < 8:
+            raise ValueError("password must be at least 8 characters or higher")
+        return value
+
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+
 class TaskOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -92,3 +116,10 @@ class StatsOut(BaseModel):
     by_priority: dict[str, int]
     overdue: int
     completion_rate: float
+
+
+class UserOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    email: str

@@ -29,6 +29,19 @@ def client(db_session):
 
     app.dependency_overrides[get_db] = overrides_get_db
     with TestClient(app) as test_client:
+        register = test_client.post(
+            "/auth/register",
+            json={"email": "owner@example.com", "password": "Password123"},
+        )
+        test_client.owner_id = register.json()["id"]
+
+        login = test_client.post(
+            "/auth/login",
+            json={"email": "owner@example.com", "password": "Password123"},
+        )
+        token = login.json()["access_token"]
+
+        test_client.headers.update({"Authorization": f"Bearer {token}"})
         yield test_client
     app.dependency_overrides.clear()
 
@@ -50,9 +63,10 @@ def make_task(client):
 
 
 @pytest.fixture
-def make_overdue_task(db_session):
+def make_overdue_task(db_session, client):
     def _make(days=3, **overrides):
         fields = {
+            "owner_id": client.owner_id,
             "title": "overdue task",
             "due_date": date.today() - timedelta(days=days),
             **overrides,
@@ -64,3 +78,27 @@ def make_overdue_task(db_session):
         return task
 
     return _make
+
+
+@pytest.fixture
+def register_user(client):
+    def _register(email="testing@gmail.com", password="Yeahmen111"):
+        user = client.post(
+            "/auth/register", json={"email": email, "password": password}
+        )
+        return user
+
+    return _register
+
+
+@pytest.fixture
+def second_user_header(client):
+    def _user_header(email="testing@gmail.com", password="Yeahmen111"):
+        client.post("/auth/register", json={"email": email, "password": password})
+        token = client.post(
+            "/auth/login", json={"email": email, "password": password}
+        ).json()["access_token"]
+        auth_header = {"Authorization": f"Bearer {token}"}
+        return auth_header
+
+    return _user_header

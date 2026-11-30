@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, DateTime, Integer, String, Date
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Date
 from sqlalchemy.orm import validates
 from database import Base
 
@@ -12,6 +12,7 @@ class Task(Base):
     __tablename__ = "tasks"
 
     id = Column(Integer, primary_key=True, autoincrement=True)
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
     title = Column(String(100), nullable=False)
     description = Column(String(1000), nullable=True)
     status = Column(String, default="todo", nullable=False)
@@ -29,3 +30,12 @@ class Task(Base):
             self.completed_at = None
 
         return value
+
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    created_at = Column(DateTime, default=_utc_date, nullable=False)
