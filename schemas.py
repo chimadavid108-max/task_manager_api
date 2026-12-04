@@ -1,3 +1,4 @@
+import re
 from typing import Literal
 from datetime import datetime, date
 from pydantic import BaseModel, Field, field_validator, ConfigDict
@@ -76,10 +77,12 @@ class RegisterUser(BaseModel):
 
     @field_validator("email", mode="after")
     @classmethod
-    def validate_email(cls, value: str):
-        if "@" not in value or "." not in value:
+    def validate_email(cls, value: str) -> str:
+        pattern = r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+        if not re.fullmatch(pattern, value):
             raise ValueError("enter a valid email")
         return value
+
 
     @field_validator("password", mode="after")
     @classmethod

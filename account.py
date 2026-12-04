@@ -1,8 +1,9 @@
 from sqlalchemy import Column
 from sqlalchemy.orm import Session
 from config import SESSION_MINUTES
-from exceptions import EmailTakenError, InvalidCredentials
+from exceptions import EmailTakenError, InvalidCredentials, TooManyAttemptsError
 from models import User
+from rate_limit import is_rate_limited, record_attempt, reset_attempt
 from schemas import RegisterUser, UserLogin
 from security import hash_password, verify_password
 from tokens import create_access_token, decode_access_token
@@ -24,14 +25,15 @@ def register_user(db: Session, data: RegisterUser) -> User:
 
 
 def login(db: Session, data: UserLogin) -> dict[str, str]:
+    if is_rate_limited(data.email):
+        raise TooManyAttemptsError("Too many attemps, try again later")
+
     user = db.query(User).filter_by(email=data.email).first()
-    if user is None:
+    if user is None or not verify_password(password=data.password, hashed=user.hashed_password):
+        record_attempt(data.email)
         raise InvalidCredentials("Invalid credentials")
-
-    verified = verify_password(password=data.password, hashed=user.hashed_password)
-    if not verified:
-        raise InvalidCredentials("Invalid credentials")
-
+        
+    reset_attempt(user.email)
     token = create_access_token(user_id=user.id, expires_minutes=SESSION_MINUTES)
     return {"access_token": token, "token_type": "bearer"}
 

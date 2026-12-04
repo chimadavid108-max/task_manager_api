@@ -7,6 +7,7 @@ from exceptions import (
     InvalidCredentials,
     TaskError,
     TaskNotFoundError,
+    TooManyAttemptsError,
 )
 
 
@@ -40,6 +41,10 @@ async def invalid_credentials(
     return JSONResponse(status_code=401, content={"detail": str(exc)})
 
 
+async def too_many_attempts(request: Request, exc: TooManyAttemptsError) -> JSONResponse:
+    return JSONResponse(status_code=429, content={"detail": str(exc)})
+
+
 def register_handlers(app: FastAPI) -> None:
     app.add_exception_handler(TaskNotFoundError, task_not_found)
     app.add_exception_handler(TaskError, task_error)
@@ -47,3 +52,4 @@ def register_handlers(app: FastAPI) -> None:
     app.add_exception_handler(AuthenticationError, authentication_error)
     app.add_exception_handler(EmailTakenError, duplicate_email)
     app.add_exception_handler(InvalidCredentials, invalid_credentials)
+    app.add_exception_handler(TooManyAttemptsError, too_many_attempts)

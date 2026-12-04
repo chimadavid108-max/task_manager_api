@@ -10,6 +10,8 @@ ALGORITHM = "HS256"
 
 if not SECRET_KEY:
     raise RuntimeError("SECRET_KEY is missing from .env")
+if len(SECRET_KEY) < 32:
+    raise RuntimeError("SECRET_KEY must be at least 32 characters")
 
 
 def create_access_token(user_id: int, expires_minutes: int = 15) -> str:

@@ -24,3 +24,7 @@ class EmailTakenError(AuthenticationError):
 
 class InvalidCredentials(AuthenticationError):
     pass
+
+
+class TooManyAttemptsError(AuthenticationError):
+    pass
