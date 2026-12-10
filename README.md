@@ -1,170 +1,238 @@
-# Task Manager API
+Task Manager API
 
-A REST API for creating, organizing and tracking tasks, built with Python, FastAPI, SQLAlchemy and SQLite.
+A multi-user task management REST API built with Python, FastAPI, SQLAlchemy and SQLite. Users can register, sign in with a JWT bearer token, and manage their own tasks. Each user's task data is isolated from other accounts.
 
-## ✨ Features
+Features
 
-### Task Management
-- Create tasks with a title, description, priority, status and due date.
-- Retrieve a single task by ID.
-- Update tasks with partial updates (`PATCH`).
-- Delete tasks.
+Authentication and account security
+
+- Register an account with an email address and password.
+- Log in and receive a signed JWT access token.
+- Retrieve the authenticated user's account details.
+- Passwords are hashed with bcrypt; plaintext passwords are never stored.
+- Access tokens use HS256 and expire after 15 minutes.
+- Failed login attempts are rate-limited: five failed attempts per email within a rolling 60-second window.
+
+Task management
+
+- Create, retrieve, partially update ("PATCH") and delete tasks.
 - Mark tasks as completed and reopen them.
+- Keep task ownership private: users can access only their own tasks.
+- Automatically manage "completed_at" when task status changes.
 
-### Task Organization
+Task organization and productivity
+
 - Filter by status and priority.
-- Search the title and description.
+- Search task titles and descriptions.
 - Sort by creation date, due date or priority, ascending or descending.
-- Paginate with `limit` and `offset`.
+- Paginate with "limit" and "offset".
+- View overdue tasks and task statistics, including completion rate.
 
-### Productivity Tracking
-- Total task count.
-- Counts by status (`todo`, `in_progress`, `done`) and by priority (`low`, `medium`, `high`).
-- List overdue tasks.
-- Completion rate.
+Validation and error handling
 
-### Validation and Error Handling
-- Validates titles and descriptions (trimmed, length limits).
-- Restricts status and priority to supported values.
-- Rejects past due dates on create and update.
-- Manages `completed_at` automatically.
-- Returns one consistent error shape: `{"detail": "..."}`.
+- Trim text fields and validate supported status and priority values.
+- Enforce title and description length limits.
+- Reject past due dates on create and update.
+- Return consistent error bodies in the form "{"detail": "..."}".
 
-## 🛠️ Technologies
+Technology stack
 
-| Technology | Purpose |
-| --- | --- |
-| Python | Core language |
-| FastAPI | REST framework |
-| SQLAlchemy | ORM |
-| SQLite | Database |
-| Pydantic | Validation |
-| Uvicorn | ASGI server |
-| Pytest, pytest-cov | Testing and coverage |
-| HTTPX | Test client transport |
-| Flake8, Black | Linting and formatting |
+Technology| Purpose
+Python| Application language
+FastAPI| REST API framework
+Pydantic| Request validation and response schemas
+SQLAlchemy| ORM and database access
+SQLite| Default database
+bcrypt| Password hashing
+PyJWT| JWT creation and verification
+python-dotenv| Load environment variables
+Uvicorn| ASGI server
+Pytest, HTTPX, pytest-cov| Automated tests and coverage
+Black, Flake8| Formatting and linting
 
-## 📁 Project Structure
+Project structure
 
-```text
 task_manager_api/
 ├── routers/
 │   ├── __init__.py
+│   ├── authentication.py
 │   └── tasks.py
 ├── tests/
 │   ├── test_create.py
+│   ├── test_delete.py
+│   ├── test_ownership.py
 │   ├── test_read.py
-│   ├── test_update.py
-│   └── test_delete.py
+│   ├── test_security.py
+│   ├── test_tokens.py
+│   └── test_update.py
+├── account.py
 ├── config.py
-├── conftest.py
 ├── crud.py
 ├── database.py
 ├── exceptions.py
 ├── handlers.py
 ├── main.py
 ├── models.py
+├── rate_limit.py
 ├── schemas.py
+├── security.py
+├── tokens.py
 ├── requirements.txt
 ├── pytest.ini
 ├── .flake8
 ├── .gitignore
 └── README.md
-```
 
-### Architecture
+Architecture
 
-| File | Responsibility |
-| --- | --- |
-| `main.py` | Creates the app, the tables, the router and the error handlers |
-| `config.py` | Reads environment variables |
-| `database.py` | SQLAlchemy engine and sessions |
-| `models.py` | Database model |
-| `schemas.py` | Pydantic schemas and validation rules |
-| `crud.py` | Database operations and business rules |
-| `routers/tasks.py` | The `/tasks` endpoints |
-| `exceptions.py` | Custom exceptions |
-| `handlers.py` | Turns exceptions into HTTP responses |
-| `conftest.py` | Shared pytest fixtures |
+File| Responsibility
+"main.py"| Creates the FastAPI app, database tables, routers and exception handlers
+"config.py"| Loads application and database configuration
+"database.py"| Configures the SQLAlchemy engine, sessions and database dependency
+"models.py"| Defines the "User" and "Task" database models
+"schemas.py"| Defines Pydantic request/response schemas and validation
+"account.py"| Implements registration, login and current-account lookup
+"security.py"| Hashes and verifies passwords with bcrypt
+"tokens.py"| Creates and validates JWT access tokens
+"rate_limit.py"| Tracks failed login attempts in memory
+"crud.py"| Implements task database operations and statistics
+"routers/authentication.py"| Registration, login and current-user endpoints
+"routers/tasks.py"| Authenticated task endpoints
+"exceptions.py"| Defines application-specific exceptions
+"handlers.py"| Converts exceptions into HTTP error responses
+"tests/"| Automated tests for task operations, authentication, security and ownership
 
-## 🚀 Getting Started
+Getting started
 
-1. **Clone the repository**
+1. Clone the repository
 
-```bash
 git clone https://github.com/chimadavid108-max/task_manager_api
 cd task_manager_api
-```
 
-2. **Create a virtual environment**
+2. Create and activate a virtual environment
 
-```bash
 python -m venv .venv
-```
 
-Activate it:
+Linux/macOS:
 
-```bash
-# Linux / macOS
 source .venv/bin/activate
 
-# Windows
+Windows:
+
 .venv\Scripts\activate
-```
 
-3. **Install dependencies**
+3. Install dependencies
 
-```bash
+python -m pip install --upgrade pip
 pip install -r requirements.txt
-```
 
-4. **Configure (optional)**
+4. Configure environment variables
 
-Create a `.env` file in the project root:
+Create a ".env" file in the project root. "SECRET_KEY" is required: the application will not start if it is missing or shorter than 32 characters.
 
-```env
+Generate a suitable key with Python:
+
+python -c "import secrets; print(secrets.token_urlsafe(48))"
+
+Add the generated value to ".env":
+
+SECRET_KEY=replace_with_your_generated_secret_key
 DB_PATH=task.db
 LIST_LIMIT=10
 LIST_OFFSET=0
-```
 
-Defaults work without a `.env` file.
+Keep ".env" private and do not commit it to version control. The default database is "task.db" in the project directory. "DATABASE_URL", if supplied, overrides "DB_PATH".
 
-5. **Run the API**
+5. Start the API
 
-```bash
 uvicorn main:app --reload
-```
 
-The API runs at `http://127.0.0.1:8000`.
+The local API will be available at "http://127.0.0.1:8000".
 
-## 📖 Interactive Documentation
+Interactive documentation
 
-| Page | URL |
-| --- | --- |
-| Swagger UI | http://127.0.0.1:8000/docs |
-| ReDoc | http://127.0.0.1:8000/redoc |
-| Health check | http://127.0.0.1:8000/health |
+Once the server is running:
 
-## 🔗 Endpoints
+Resource| URL
+Swagger UI| http://127.0.0.1:8000/docs
+ReDoc| http://127.0.0.1:8000/redoc
+Health check| http://127.0.0.1:8000/health
 
-| Method | Endpoint | Description | Success | Errors |
-| --- | --- | --- | --- | --- |
-| POST | `/tasks` | Create a task | 201 | 422 |
-| GET | `/tasks` | List tasks (filter, search, sort, paginate) | 200 | 422 |
-| GET | `/tasks/overdue` | List overdue tasks | 200 | 422 |
-| GET | `/tasks/stats` | Task statistics | 200 | |
-| GET | `/tasks/{task_id}` | Get one task | 200 | 404, 422 |
-| PATCH | `/tasks/{task_id}` | Update fields | 200 | 400, 404, 422 |
-| DELETE | `/tasks/{task_id}` | Delete a task | 204 | 404 |
-| POST | `/tasks/{task_id}/complete` | Mark as done | 200 | 404 |
-| POST | `/tasks/{task_id}/reopen` | Set back to `todo` | 200 | 404 |
-| GET | `/health` | Health check | 200 | |
+Use Swagger UI's Authorize control to provide a bearer token when testing protected endpoints.
 
-### Create a task
+Authentication
 
-```http
+All "/tasks" endpoints require a valid access token. Registration and login are public.
+
+Register
+
+POST /auth/register
+Content-Type: application/json
+
+{
+  "email": "dave@example.com",
+  "password": "a-strong-password"
+}
+
+Returns "201 Created" with the account's "id" and "email". The password and password hash are not returned.
+
+Log in
+
+POST /auth/login
+Content-Type: application/json
+
+{
+  "email": "dave@example.com",
+  "password": "a-strong-password"
+}
+
+A successful login returns:
+
+{
+  "access_token": "<jwt>",
+  "token_type": "bearer"
+}
+
+Send the token with every protected task request:
+
+Authorization: Bearer <jwt>
+
+The token expires after 15 minutes. Log in again to obtain another token.
+
+Get the current account
+
+GET /auth/me
+Authorization: Bearer <jwt>
+
+Returns the authenticated user's "id" and "email".
+
+Authentication endpoints
+
+Method| Endpoint| Description| Common responses
+POST| "/auth/register"| Create an account| 201, 409, 422
+POST| "/auth/login"| Authenticate and receive a token| 200, 401, 422, 429
+GET| "/auth/me"| Get the current account| 200, 401
+
+Task endpoints
+
+Every endpoint in this section requires "Authorization: Bearer <jwt>". A user can view, modify or delete only tasks belonging to their own account. A task owned by another user is treated as not found.
+
+Method| Endpoint| Description| Common responses
+POST| "/tasks"| Create a task| 201, 401, 422
+GET| "/tasks"| List tasks (filter, search, sort, paginate)| 200, 401, 422
+GET| "/tasks/overdue"| List overdue tasks| 200, 401, 422
+GET| "/tasks/stats"| Get task statistics| 200, 401
+GET| "/tasks/{task_id}"| Get one task| 200, 401, 404, 422
+PATCH| "/tasks/{task_id}"| Update selected fields| 200, 400, 401, 404, 422
+DELETE| "/tasks/{task_id}"| Delete a task| 204, 401, 404
+POST| "/tasks/{task_id}/complete"| Mark a task as done| 200, 401, 404
+POST| "/tasks/{task_id}/reopen"| Set a task back to "todo"| 200, 401, 404
+GET| "/health"| Health check| 200
+
+Create a task
+
 POST /tasks
+Authorization: Bearer <jwt>
 Content-Type: application/json
 
 {
@@ -173,177 +241,150 @@ Content-Type: application/json
   "priority": "high",
   "due_date": "2027-01-15"
 }
-```
 
-Response `201 Created`:
+The "status" defaults to "todo" and "priority" defaults to "medium" when omitted.
 
-```json
-{
-  "id": 1,
-  "title": "Learn FastAPI",
-  "description": "Build a task management API",
-  "status": "todo",
-  "priority": "high",
-  "due_date": "2027-01-15",
-  "created_at": "2026-11-14T10:00:00.123456",
-  "updated_at": "2026-11-14T10:00:00.123456",
-  "completed_at": null
-}
-```
+List, filter and sort tasks
 
-### List tasks
+"GET /tasks" supports these query parameters:
 
-`GET /tasks` accepts these query parameters:
+Parameter| Description| Default
+"q"| Search title and description| none
+"status"| "todo", "in_progress" or "done"| none
+"priority"| "low", "medium" or "high"| none
+"sort_by"| "created_at", "due_date" or "priority"| "created_at"
+"order"| "asc" or "desc"| "desc"
+"limit"| Results per page (1–100)| 10
+"offset"| Number of results to skip| 0
 
-| Parameter | Description | Default |
-| --- | --- | --- |
-| `q` | Search title and description | none |
-| `status` | `todo`, `in_progress` or `done` | none |
-| `priority` | `low`, `medium` or `high` | none |
-| `sort_by` | `created_at`, `due_date` or `priority` | `created_at` |
-| `order` | `asc` or `desc` | `desc` |
-| `limit` | Results per page (1 to 100) | 10 |
-| `offset` | Results to skip | 0 |
+Examples:
 
-```text
 GET /tasks?status=todo
 GET /tasks?q=fastapi
 GET /tasks?sort_by=priority&order=desc
 GET /tasks?limit=20&offset=10
 GET /tasks?q=project&status=todo&priority=high&sort_by=due_date&order=asc
-```
 
-### Update a task
+Update, complete, reopen and delete
 
-Send at least one field. Only the fields you send change.
+"PATCH" changes only the fields included in the request. At least one field must be supplied.
 
-```http
 PATCH /tasks/1
+Authorization: Bearer <jwt>
 Content-Type: application/json
 
-{ "title": "Finish the FastAPI project", "status": "in_progress" }
-```
+{
+  "title": "Finish the FastAPI project",
+  "status": "in_progress"
+}
 
-### Complete and reopen
+Use these endpoints to change task state:
 
-```text
 POST /tasks/1/complete
 POST /tasks/1/reopen
-```
 
-### Overdue tasks
+Delete a task with "DELETE /tasks/1".
 
-`GET /tasks/overdue` returns unfinished tasks whose due date has passed, most overdue first. Tasks without a due date are never overdue.
+Overdue tasks
 
-### Statistics
+"GET /tasks/overdue" returns unfinished tasks whose due dates are earlier than the server's current local date, with the most overdue tasks first. Tasks without a due date and tasks with status "done" are excluded.
 
-`GET /tasks/stats`
+Statistics
 
-```json
+"GET /tasks/stats" returns counts for the authenticated user's tasks:
+
 {
   "total": 14,
-  "by_status": { "todo": 8, "in_progress": 1, "done": 5 },
-  "by_priority": { "low": 5, "medium": 4, "high": 5 },
+  "by_status": {
+    "todo": 8,
+    "in_progress": 1,
+    "done": 5
+  },
+  "by_priority": {
+    "low": 5,
+    "medium": 4,
+    "high": 5
+  },
   "overdue": 3,
   "completion_rate": 0.36
 }
-```
 
-Every status and priority key is always present, even when its count is 0. `completion_rate` is `done / total` rounded to 2 decimals (`0.0` when there are no tasks).
+Every status and priority key is included, even when its count is zero. "completion_rate" is the completed-task count divided by the total, rounded to two decimal places; it is "0.0" when there are no tasks.
 
-## 📏 Business Rules
+Task fields and business rules
 
-- Titles are **not** unique.
-- `completed_at` is set only while `status` is `done`. Moving to `done` sets it, moving away clears it, completing twice keeps the original time, and clients can never send it.
-- `due_date` cannot be in the past on create or update.
-- In `PATCH`, `title`, `status` and `priority` cannot be `null`. `description` and `due_date` can be `null` to clear them.
-- Priority sorts `low < medium < high`, so `order=desc` returns `high` first.
-- Tasks without a due date always sort last when sorting by `due_date`. Ties are broken by newest ID.
+Field| Type| Description
+"id"| integer| Unique task identifier
+"title"| string| Required; 1–100 characters
+"description"| string or null| Optional; up to 1,000 characters
+"status"| string| "todo", "in_progress" or "done"
+"priority"| string| "low", "medium" or "high"
+"due_date"| date or null| Deadline in "YYYY-MM-DD" format
+"created_at"| datetime| Creation timestamp
+"updated_at"| datetime| Last-update timestamp
+"completed_at"| datetime or null| Completion timestamp
 
-## 📌 Task Fields
+Additional rules:
 
-| Field | Type | Description |
-| --- | --- | --- |
-| `id` | integer | Unique identifier |
-| `title` | string | 1 to 100 characters |
-| `description` | string or null | Up to 1000 characters |
-| `status` | string | `todo`, `in_progress` or `done` |
-| `priority` | string | `low`, `medium` or `high` |
-| `due_date` | date or null | Deadline, `YYYY-MM-DD` |
-| `created_at` | datetime | Creation time (UTC) |
-| `updated_at` | datetime | Last update time (UTC) |
-| `completed_at` | datetime or null | Completion time (UTC) |
+- Task titles do not need to be unique.
+- "completed_at" is set when a task enters "done" and cleared when it moves out of "done". Completing an already completed task preserves its original completion time.
+- Clients cannot set "completed_at" directly.
+- A due date cannot be in the past when creating or updating a task.
+- In "PATCH", "title", "status" and "priority" cannot be "null". "description" and "due_date" can be set to "null" to clear them.
+- Priority ordering is "low < medium < high".
+- Tasks without a due date sort last when sorting by "due_date". Ties are broken by newest task ID.
 
-## 🔒 Error Responses
+Configuration
 
-Every error returns `{"detail": "..."}`.
+Variable| Description| Default
+"SECRET_KEY"| Secret used to sign and verify JWTs; must be at least 32 characters| Required
+"DATABASE_URL"| Full SQLAlchemy database URL; overrides "DB_PATH"| unset
+"DB_PATH"| SQLite database filename, resolved inside the project directory| "task.db"
+"LIST_LIMIT"| Default page size| "10"
+"LIST_OFFSET"| Default pagination offset| "0"
 
-| Status | Meaning |
-| --- | --- |
-| 200 | OK |
-| 201 | Created |
-| 204 | Deleted, no body |
-| 400 | Invalid operation (for example an empty `PATCH`) |
-| 404 | Task not found |
-| 422 | Validation failed |
+The access-token lifetime is currently configured as 15 minutes in "config.py". Failed login attempts are tracked in process memory and limited to five attempts per email within 60 seconds.
 
-```json
-{ "detail": "Task 999 not found" }
-```
+Running tests
 
-```json
-{ "detail": "title: String should have at least 1 character" }
-```
+Set "SECRET_KEY" in ".env" before running the tests, because the application imports the token configuration during startup.
 
-```json
-{ "detail": "No fields to update" }
-```
+pytest
+pytest -v
+pytest tests/test_security.py -v
+pytest tests/test_ownership.py -v
 
-## ⚙️ Configuration
-
-| Variable | Description | Default |
-| --- | --- | --- |
-| `DB_PATH` | SQLite file name, resolved inside the project folder so the database never moves with your working directory | `task.db` |
-| `DATABASE_URL` | Full SQLAlchemy URL. Overrides `DB_PATH` | SQLite file from `DB_PATH` |
-| `LIST_LIMIT` | Default page size | `10` |
-| `LIST_OFFSET` | Default offset | `0` |
-
-## 🧪 Running Tests
-
-```bash
-pytest                # run everything
-pytest -v             # verbose
-pytest tests/test_create.py -v
-
-# coverage for the application code
+# Coverage for core application modules
 pytest --cov=crud --cov=schemas --cov=routers --cov-report=term-missing
-```
 
-Tests use an isolated in-memory SQLite database, so your real `task.db` is never touched. Overdue tasks are created directly through the database session, because the API refuses past due dates.
+The test fixtures use an isolated in-memory SQLite database, so the normal "task.db" file is not used by the test database. The tests cover task CRUD, validation, authentication, password hashing, JWT behavior, login rate limiting and user-level task ownership.
 
-## 🧹 Code Quality
+Code quality
 
-```bash
 black .
 black --check .
 flake8 .
-```
 
-## ⚠️ Limitations
+Security notes and current limitations
 
-- **No authentication.** Anyone who can reach the server can read and delete every task. Do not expose it publicly.
-- Timestamps are stored and returned in UTC without a timezone suffix.
-- `due_date` checks use the server's local date.
-- In `q`, the characters `%` and `_` act as SQL wildcards.
-- Case-insensitive search is reliable for ASCII text only (SQLite limitation).
+- Passwords are hashed with bcrypt. Passwords longer than bcrypt's 72-byte input limit are rejected.
+- JWT signing depends on the private "SECRET_KEY". Use a unique, strong key and never commit it.
+- Login rate limiting is stored in process memory. It resets when the process restarts and is not shared across multiple server workers.
+- The API uses bearer tokens with a 15-minute lifetime; there is no refresh-token endpoint or logout/revocation mechanism.
+- Timestamps are generated in UTC, but the current datetime serialization does not include an explicit timezone suffix.
+- Due-date validation and overdue checks use the server's local date.
+- In search queries, "%" and "_" act as SQL wildcard characters.
+- SQLite case-insensitive search is reliable for ASCII text only.
+- Database tables are created at application startup. There are no schema migrations yet.
 
-## 🔮 Future Improvements
+Possible future improvements
 
-- User accounts and JWT authentication.
+- Refresh tokens and token revocation.
+- Persistent, shared rate limiting for multi-worker deployments.
 - Database migrations with Alembic.
-- Docker and cloud deployment.
+- Docker and deployment configuration.
 - Recurring tasks and reminders.
 
-## 👨‍💻 Author
+Author
 
-Built as a Python backend project to practice REST design, databases, validation and testing.
+Built as a Python backend project to practice API design, authentication, database modeling, validation, testing and secure user-data separation.
