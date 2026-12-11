@@ -41,7 +41,9 @@ async def invalid_credentials(
     return JSONResponse(status_code=401, content={"detail": str(exc)})
 
 
-async def too_many_attempts(request: Request, exc: TooManyAttemptsError) -> JSONResponse:
+async def too_many_attempts(
+    request: Request, exc: TooManyAttemptsError
+) -> JSONResponse:
     return JSONResponse(status_code=429, content={"detail": str(exc)})
 
 

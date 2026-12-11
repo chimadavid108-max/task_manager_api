@@ -102,8 +102,12 @@ def test_reach_failed_login_max_attempts_returns_429(client, register_user):
     client.headers.pop("Authorization", None)
 
     for i in range(5):
-        client.post("/auth/login", json={"email": "testing@gmail.com", "password": "password12"})
-    response = client.post("/auth/login", json={"email": "testing@gmail.com", "password": "Password123"})
+        client.post(
+            "/auth/login", json={"email": "testing@gmail.com", "password": "password12"}
+        )
+    response = client.post(
+        "/auth/login", json={"email": "testing@gmail.com", "password": "Password123"}
+    )
 
     assert response.status_code == 429
 
@@ -113,22 +117,35 @@ def test_login_failed_5_attempts_returns_401(client, register_user):
     client.headers.pop("Authorization", None)
 
     for i in range(4):
-        client.post("/auth/login", json={"email": "testing@gmail.com", "password": "password12"})
-    response = client.post("/auth/login", json={"email": "testing@gmail.com", "password": "password12"})
+        client.post(
+            "/auth/login", json={"email": "testing@gmail.com", "password": "password12"}
+        )
+    response = client.post(
+        "/auth/login", json={"email": "testing@gmail.com", "password": "password12"}
+    )
 
     assert response.status_code == 401
 
 
-def test_successfull_login_does_not_reset_recorded_attempts_for_another_email(client, register_user):
+def test_successfull_login_does_not_reset_recorded_attempts_for_another_email(
+    client, register_user
+):
     register_user()
     register_user(email="testing2@gmail.com")
     client.headers.pop("Authorization", None)
 
     for i in range(5):
-        client.post("/auth/login", json={"email": "testing2@gmail.com", "password": "Password12"})
-    success_login = client.post("/auth/login", json={"email": "testing@gmail.com", "password": "Yeahmen111"})
-    failure_login = client.post("/auth/login", json={"email": "testing2@gmail.com", "password": "Password12"})
-    
+        client.post(
+            "/auth/login",
+            json={"email": "testing2@gmail.com", "password": "Password12"},
+        )
+    success_login = client.post(
+        "/auth/login", json={"email": "testing@gmail.com", "password": "Yeahmen111"}
+    )
+    failure_login = client.post(
+        "/auth/login", json={"email": "testing2@gmail.com", "password": "Password12"}
+    )
+
     assert success_login.status_code == 200
     assert failure_login.status_code == 429
 
@@ -138,8 +155,12 @@ def test_rate_limited_error_returns_429_and_detail(client, register_user):
     client.headers.pop("Authorization", None)
 
     for _ in range(5):
-        client.post("/auth/login", json={"email": "testing@gmail.com", "password": "password12"})
-    response = client.post("/auth/login", json={"email": "testing@gmail.com", "password": "password12"})
+        client.post(
+            "/auth/login", json={"email": "testing@gmail.com", "password": "password12"}
+        )
+    response = client.post(
+        "/auth/login", json={"email": "testing@gmail.com", "password": "password12"}
+    )
 
     assert response.status_code == 429
     assert response.json()["detail"] == "Too many attemps, try again later"

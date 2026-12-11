@@ -29,10 +29,12 @@ def login(db: Session, data: UserLogin) -> dict[str, str]:
         raise TooManyAttemptsError("Too many attemps, try again later")
 
     user = db.query(User).filter_by(email=data.email).first()
-    if user is None or not verify_password(password=data.password, hashed=user.hashed_password):
+    if user is None or not verify_password(
+        password=data.password, hashed=user.hashed_password
+    ):
         record_attempt(data.email)
         raise InvalidCredentials("Invalid credentials")
-        
+
     reset_attempt(user.email)
     token = create_access_token(user_id=user.id, expires_minutes=SESSION_MINUTES)
     return {"access_token": token, "token_type": "bearer"}

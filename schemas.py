@@ -83,7 +83,6 @@ class RegisterUser(BaseModel):
             raise ValueError("enter a valid email")
         return value
 
-
     @field_validator("password", mode="after")
     @classmethod
     def validate_password(cls, value: str):

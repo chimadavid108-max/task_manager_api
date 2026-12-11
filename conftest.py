@@ -107,5 +107,6 @@ def second_user_header(client):
 @pytest.fixture(autouse=True)
 def _reset_rate_limits():
     import rate_limit
+
     rate_limit._attempts.clear()
     yield
